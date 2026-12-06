@@ -7,8 +7,9 @@ import pygame_widgets
 import pygame
 from pygame_widgets.slider import Slider
 from pygame_widgets.textbox import TextBox
-from hill import Hill
 from controller import Controller
+from PID import PID
+import math
 
 from slide import Slide
 
@@ -24,6 +25,24 @@ ACC = 0.8
 FRIC = -0.4
 # setting frames per second
 FPS = 60
+#car soze
+PX_PER_M = 9.0
+
+P_SCALE = 20
+I_SCALE = 100
+D_SCALE = 100
+
+def ground_y(x):
+    #height of gnd (sin wave)
+    return 300 - 60 * math.sin(x / 400)
+
+
+def slope_angle(x):
+    #slope of gnd
+    dy = ground_y(x + 1) - ground_y(x) 
+    return math.atan2(-dy, 1)
+
+
 # telling pygame to set the caption to PID Simulation
 pygame.display.set_caption("PID Simulation")
 # telling pygame to set the mouse to visible
@@ -36,14 +55,12 @@ displaysurface = pygame.display.set_mode(
     (WIDTH, HEIGHT)
 )
 
-FIRST_HILL = Hill("sprites\\platforms\\placeholder_platform.png", (-400,300), (WIDTH,HEIGHT/2))
-
-CAR = Controller((5,50))
+CAR = Controller((50,50))
 
 #instance slide
-p_slide = Slide([50,450])
-i_slide = Slide([50,500])
-d_slide = Slide([50,550])
+p_slide = Slide([50,450], P_SCALE)
+i_slide = Slide([50,500], I_SCALE)
+d_slide = Slide([50,550], D_SCALE)
 
 #output size x and y
 p_slider = Slider(displaysurface, p_slide.bar_x, p_slide.bar_y, p_slide.bar_size_x, p_slide.bar_size_y, min=p_slide.min, max=p_slide.max, step=p_slide.step)
@@ -58,10 +75,7 @@ p_output.disable()  # Act as label instead of textbox
 i_output.disable()  # Act as label instead of textbox
 d_output.disable()  # Act as label instead of textbox
 
-sprites = pygame.sprite.Group()
-
-sprites.add(FIRST_HILL)
-sprites.add(CAR)
+ctrl = PID()
 
 frame = 0
 while True:
@@ -75,6 +89,26 @@ while True:
     scroll_y = 0
     if CAR.pos.y > HEIGHT:
         scroll_y = int(CAR.pos.y - (HEIGHT / 2))
+    # each frame
+    ctrl.set_gains(p_slider.getValue() / 20,
+                i_slider.getValue() / 100,
+                d_slider.getValue() / 100)
+    theta = slope_angle(CAR.pos.x)
+    speed = ctrl.update(theta)
+    CAR.pos.x += speed * PX_PER_M * math.cos(theta) * ctrl.DT
+
+    #drawing platform
+    points = [(sx, ground_y(scroll_x + sx)) for sx in range(0, WIDTH + 10, 10)]
+    points += [(WIDTH, HEIGHT), (0, HEIGHT)]
+    pygame.draw.polygon(displaysurface, (90,70,50), points)
+
+    assert CAR.image is not None
+    rotated = pygame.transform.rotate(CAR.image, math.degrees(theta))
+    rect = rotated.get_rect(center=(
+        int(CAR.pos.x - scroll_x + CAR.width / 2),
+        int(CAR.pos.y + CAR.height / 2),
+    ))
+    displaysurface.blit(rotated, rect)
 
     
     for event in events:
@@ -82,14 +116,7 @@ while True:
             pygame.quit()
             run = False
             quit()
-    for entity in sprites:   
-            draw_pos = (entity.pos[0] - scroll_x, entity.pos[1] - scroll_y)
-            displaysurface.blit(
-                entity.image, (int(draw_pos[0]), int(draw_pos[1]))
-            )
-    p_output.setText(str(p_slider.getValue()))
-    i_output.setText(str(i_slider.getValue()))
-    d_output.setText(str(d_slider.getValue()))
+
     pygame_widgets.update(events)
     pygame.display.update()
     FramePerSec.tick(FPS)

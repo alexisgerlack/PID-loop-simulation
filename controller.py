@@ -24,12 +24,12 @@ class Controller(pygame.sprite.Sprite):
             size - size of the .png uploaded
         """
         super().__init__()
-        self.surf = pygame.Surface((8, 31))
-        self.surf.fill((128, 255, 40))
         car = pygame.image.load(
-            "sprites\\cars\\placeholder_car.png"
+        "sprites\\cars\\Carmeowmeow.png"
         ).convert_alpha()
-        self.image = pygame.transform.scale(car, (8, 31))
+        car = car.subsurface(car.get_bounding_rect()).copy()
+        self.width, self.height = car.get_size()
+        self.image = pygame.transform.smoothscale(car, (round(self.width * 31 / self.height), 31))
         # creating steves mask which determines
         # whether he is overlapping other sprites
         self.mask = pygame.mask.from_surface(self.image)
@@ -50,15 +50,11 @@ class Controller(pygame.sprite.Sprite):
             self.grounded = self.grounded
         except AttributeError:
             self.grounded = False
-        # setting size as an attribute
-        self.size = [ size[0], size[1]]
 
     def change_image(self):
         """
         Changes the car to the braking or accelerating sprite
         """
-        # showing which keys are pressed
-        pressed_keys = pygame.key.get_pressed()
         # changing image if car is braking
 
         #changing car image if accelerating
@@ -90,8 +86,8 @@ class Controller(pygame.sprite.Sprite):
         # the same position as the image of steve
         self.mask.set_at((0, 0), 1)
         self.mask.set_at(
-            (self.surf.get_width() - 1,
-            self.surf.get_height() - 1), 1
+            (self.width - 1,
+            self.height - 1), 1
         )
 
     def update(self, platforms, solid_mask):

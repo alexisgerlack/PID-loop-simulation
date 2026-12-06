@@ -1,39 +1,56 @@
+import math
+G = 9.81
+C_RR = .015 #roll coeff
 
-KP, KI, KD = 0.5, 0.15, 0.05#PID gains
-TARGET = 25.0 #target speed  m/s
-DT = 1 / 60 #time step s
+class PID():
 
-MASS = 1200.0 #mass of the car kg               
-MAX_ENGINE = 4000.0 #engine force N           
-MAX_BRAKE = 8000.0 #brake force N          
-DRAG = 0.42 #drag coefficient (N/(m/s)^2)             
+    def __init__(self):
+        self.KP, self.KI, self.KD = 0.5, 0.15, 0.05#PID gains
+        self.TARGET = 25.0 #target speed  m/s
+        self.DT = 1 / 60 #time step s
 
+        self.MASS = 1200.0 #mass of the car kg               
+        self.MAX_ENGINE = 4000.0 #engine force N           
+        self.MAX_BRAKE = 8000.0 #brake force N          
+        self.DRAG = 0.42 #drag coefficient (N/(m/s)^2) 
 
-def car_step(speed, throttle, brake):
-    force = throttle * MAX_ENGINE - brake * MAX_BRAKE - DRAG * speed ** 2
-    speed += force / MASS * DT
-    return max(speed, 0.0)
+        self.reset()
 
-integral = 0.0
-prev_speed = 0.0
+    def reset(self):
+        self.speed = 0.0; 
+        self.integral = 0.0; 
+        self.prev_speed = 0.0; 
+        self.throttle = 0.0; 
+        self.brake = 0.0;  
 
+    def set_gains(self, kp, ki, kd):
+        #for when controller change the PID
+        self.KP = kp
+        self.KI = ki
+        self.KD = kd    
 
-def pid(speed):
-    global integral, prev_speed
-    error = TARGET - speed
-    derivative = -(speed - prev_speed) / DT  
-    prev_speed = speed
+    def car_step(self, throttle, brake, theta = 0.0):
+        """theta: slope angle in radians, positive = uphill."""
+        f_roll = C_RR * self.MASS * G * math.cos(theta) if self.speed > 0 else 0.0
+        force = (throttle * self.MAX_ENGINE
+                 - brake * self.MAX_BRAKE
+                 - self.DRAG * self.speed ** 2
+                 - f_roll
+                 - self.MASS * G * math.sin(theta))
+        self.speed = max(self.speed + force / self.MASS * self.DT, 0.0)
 
-    output = KP * error + KI * integral + KD * derivative
-    if abs(output) < 1.0:                   
-        integral += error * DT               
-    output = max(-1.0, min(1.0, output))      
-    return max(output, 0.0), max(-output, 0.0)  
+    def pid(self):
+        error = self.TARGET - self.speed
+        derivative = -(self.speed - self.prev_speed) / self.DT  
+        self.prev_speed = self.speed
 
-speed = 0.0
-for step in range(60 * 30):            
-    throttle, brake = pid(speed)
-    speed = car_step(speed, throttle, brake)
-    if step % 60 == 0:                  
-        print(f"t={step * DT:4.0f}s  speed={speed:5.2f}  "
-              f"throttle={throttle:.2f}  brake={brake:.2f}")
+        output = self.KP * error + self.KI * self.integral + self.KD * derivative
+        if abs(output) < 1.0:                   
+            self.integral += error * self.DT               
+        output = max(-1.0, min(1.0, output))      
+        self.throttle, self.brake = max(output, 0.0), max(-output, 0.0)  
+
+    def update(self, theta =0.0):
+        self.pid()
+        self.car_step(self.throttle, self.brake, theta)
+        return self.speed

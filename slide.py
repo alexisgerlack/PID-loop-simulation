@@ -7,7 +7,7 @@ class Slide(pygame.sprite.Sprite):
     '''
     This class creates the slider instances
     '''
-    def __init__(self, position, size=(200,10),out_size=(50, 30)):
+    def __init__(self, position, scale, size=(200,10),out_size=(50, 30)):
         '''
         Setting up a slider
         Inputs:
@@ -26,7 +26,7 @@ class Slide(pygame.sprite.Sprite):
 
         self.step = 1
         self.min = 0
-        self.max = 99
+        self.max = scale
         self.font =17
 
         #setting output attributes
