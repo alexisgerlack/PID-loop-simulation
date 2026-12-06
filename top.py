@@ -10,6 +10,7 @@ from pygame_widgets.textbox import TextBox
 from controller import Controller
 from PID import PID
 import math
+from pygame_widgets.button import Button
 
 from slide import Slide
 
@@ -31,16 +32,46 @@ PX_PER_M = 9.0
 P_SCALE = 20
 I_SCALE = 100
 D_SCALE = 100
+FONT_SIZE = 17
+font = pygame.font.SysFont(None, FONT_SIZE + 7)
+GROUND_BASE = 400
+#how far the wheels are fom eachother as a fraction of the cars length, idk if this is right
+REAR_INSET = 0.33
+FRONT_INSET = 0.31
+WHEEL_SINK = 2
 
 def ground_y(x):
     #height of gnd (sin wave)
-    return 300 - 60 * math.sin(x / 400)
+    return GROUND_BASE - 100 * math.sin(x / 400)
 
 
 def slope_angle(x):
     #slope of gnd
     dy = ground_y(x + 1) - ground_y(x) 
     return math.atan2(-dy, 1)
+
+def draw_bar(surface, font, label, value, x, y, color, width=150, height=16):
+    surface.blit(font.render(label, True, (255, 255, 255)), (x, y - 1))
+    bar_x = x + 80
+    pygame.draw.rect(surface, (60, 60, 60), (bar_x, y, width, height))
+    pygame.draw.rect(surface, color, (bar_x, y, int(width * value), height))
+    pygame.draw.rect(surface, (255, 255, 255), (bar_x, y, width, height), 1)
+    surface.blit(font.render(f"{value * 100:3.0f}%", True, (255, 255, 255)),
+                 (bar_x + width + 8, y - 1))
+
+
+def draw_hud(surface, font, target, speed, throttle, brake):
+    x, y = 20, 20
+    panel = pygame.Surface((330, 165), pygame.SRCALPHA)
+    panel.fill((0, 0, 0, 150))
+    surface.blit(panel, (x - 10, y - 10))
+
+    surface.blit(font.render(f"Target speed:  {target:5.1f} m/s", True,
+                             (255, 200, 80)), (x, y))
+    surface.blit(font.render(f"Current speed: {speed:5.1f} m/s", True,
+                             (120, 200, 255)), (x, y + 25))
+    draw_bar(surface, font, "Throttle", throttle, x, y + 96, (60, 200, 80))
+    draw_bar(surface, font, "Brake", brake, x, y + 124, (220, 60, 60))
 
 
 # telling pygame to set the caption to PID Simulation
@@ -67,13 +98,47 @@ p_slider = Slider(displaysurface, p_slide.bar_x, p_slide.bar_y, p_slide.bar_size
 i_slider = Slider(displaysurface, i_slide.bar_x, i_slide.bar_y, i_slide.bar_size_x, i_slide.bar_size_y, min=i_slide.min, max=i_slide.max, step=i_slide.step)
 d_slider = Slider(displaysurface, d_slide.bar_x, d_slide.bar_y, d_slide.bar_size_x, d_slide.bar_size_y, min=d_slide.min, max=d_slide.max, step=d_slide.step)
 
-p_output = TextBox(displaysurface, p_slide.out_x, p_slide.out_y, p_slide.out_size_x, p_slide.out_size_y, fontSize=p_slide.font)
-i_output = TextBox(displaysurface, i_slide.out_x, i_slide.out_y, i_slide.out_size_x, i_slide.out_size_y, fontSize=i_slide.font)
-d_output = TextBox(displaysurface, d_slide.out_x, d_slide.out_y, d_slide.out_size_x, d_slide.out_size_y, fontSize=d_slide.font)
+target_slider = Slider(displaysurface, 20, 78, 290, 10,
+                       min=0, max=200, step=1, initial=25,
+                       handleColour=(255, 200, 80))
+
+p_output = TextBox(displaysurface, p_slide.out_x, p_slide.out_y,
+                   p_slide.out_size_x, p_slide.out_size_y,
+                   fontSize=FONT_SIZE, font=font)
+i_output = TextBox(displaysurface, i_slide.out_x, i_slide.out_y,
+                   i_slide.out_size_x, i_slide.out_size_y,
+                   fontSize=FONT_SIZE, font=font)
+d_output = TextBox(displaysurface, d_slide.out_x, d_slide.out_y,
+                   d_slide.out_size_x, d_slide.out_size_y,
+                   fontSize=FONT_SIZE, font=font)
 
 p_output.disable()  # Act as label instead of textbox
 i_output.disable()  # Act as label instead of textbox
-d_output.disable()  # Act as label instead of textbox
+d_output.disable()  # Act as label instead of textbox4
+
+p_slider.setValue(10)   # kp = 0.5
+i_slider.setValue(15)   # ki = 0.15
+d_slider.setValue(5)    # kd = 0.05
+
+labels = [
+    (p_slide, "P  (kp, proportional)"),
+    (i_slide, "I  (ki, integral)"),
+    (d_slide, "D  (kd, derivative)"),
+]
+
+def close_sim():
+    pygame.event.post(pygame.event.Event(pygame.QUIT))
+
+close_button = Button(
+    displaysurface, WIDTH - 110, 10, 100, 40,
+    text="Close", fontSize=24,
+    inactiveColour=(200, 60, 60),
+    hoverColour=(230, 80, 80),
+    pressedColour=(150, 30, 30),
+    textColour=(255, 255, 255),
+    radius=6,
+    onClick=close_sim,
+)
 
 ctrl = PID()
 
@@ -90,25 +155,52 @@ while True:
     if CAR.pos.y > HEIGHT:
         scroll_y = int(CAR.pos.y - (HEIGHT / 2))
     # each frame
-    ctrl.set_gains(p_slider.getValue() / 20,
-                i_slider.getValue() / 100,
-                d_slider.getValue() / 100)
+    kp = p_slider.getValue() / P_SCALE
+    ki = i_slider.getValue() / I_SCALE
+    kd = d_slider.getValue() / D_SCALE
+    ctrl.set_gains(kp, ki, kd)
+
+    p_output.setText(f"{kp:.2f}")
+    i_output.setText(f"{ki:.2f}")
+    d_output.setText(f"{kd:.2f}")
     theta = slope_angle(CAR.pos.x)
+    ctrl.TARGET = target_slider.getValue()
     speed = ctrl.update(theta)
     CAR.pos.x += speed * PX_PER_M * math.cos(theta) * ctrl.DT
+
 
     #drawing platform
     points = [(sx, ground_y(scroll_x + sx)) for sx in range(0, WIDTH + 10, 10)]
     points += [(WIDTH, HEIGHT), (0, HEIGHT)]
     pygame.draw.polygon(displaysurface, (90,70,50), points)
 
-    assert CAR.image is not None
-    rotated = pygame.transform.rotate(CAR.image, math.degrees(theta))
-    rect = rotated.get_rect(center=(
-        int(CAR.pos.x - scroll_x + CAR.width / 2),
-        int(CAR.pos.y + CAR.height / 2),
-    ))
-    displaysurface.blit(rotated, rect)
+    for slide, name in labels:
+        text = font.render(name, True, (255, 255, 255))
+        displaysurface.blit(text, (slide.bar_x + slide.bar_size_x + 15,
+                               slide.bar_y - 6))
+
+    draw_hud(displaysurface, font, ctrl.TARGET, ctrl.speed, ctrl.throttle, ctrl.brake)
+    car_w, car_h = CAR.image.get_size()
+
+    rear_local = -car_w / 2 + car_w * REAR_INSET
+    front_local = car_w / 2 - car_w * FRONT_INSET
+    mid_local = (rear_local + front_local) / 2
+
+    rear_x = CAR.pos.x + rear_local
+    front_x = CAR.pos.x + front_local
+    rear_y = ground_y(rear_x)
+    front_y = ground_y(front_x)
+
+    angle = math.atan2(rear_y - front_y, front_x - rear_x)
+
+    mid_x = (rear_x + front_x) / 2 - scroll_x
+    mid_y = (rear_y + front_y) / 2
+    lift = car_h / 2 - WHEEL_SINK
+    cx = mid_x - (lift) * math.sin(angle) - mid_local * math.cos(angle)
+    cy = mid_y - (lift) * math.cos(angle) + mid_local * math.sin(angle)
+
+    rotated = pygame.transform.rotate(CAR.image, math.degrees(angle))
+    displaysurface.blit(rotated, rotated.get_rect(center=(cx, cy)))
 
     
     for event in events:

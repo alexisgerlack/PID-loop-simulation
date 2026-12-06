@@ -25,11 +25,13 @@ class Controller(pygame.sprite.Sprite):
         """
         super().__init__()
         car = pygame.image.load(
-        "sprites\\cars\\Carmeowmeow.png"
+        "sprites/cars/Carmeowmeow.png"
         ).convert_alpha()
+        car = pygame.transform.rotate(car, 5) 
         car = car.subsurface(car.get_bounding_rect()).copy()
-        self.width, self.height = car.get_size()
-        self.image = pygame.transform.smoothscale(car, (round(self.width * 31 / self.height), 31))
+        orig_w, orig_h = car.get_size()
+        self.image = pygame.transform.smoothscale(car, (round(orig_w * 60 / orig_h), 60))
+        self.width, self.height = self.image.get_size()
         # creating steves mask which determines
         # whether he is overlapping other sprites
         self.mask = pygame.mask.from_surface(self.image)

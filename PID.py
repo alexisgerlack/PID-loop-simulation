@@ -10,8 +10,8 @@ class PID():
         self.DT = 1 / 60 #time step s
 
         self.MASS = 1200.0 #mass of the car kg               
-        self.MAX_ENGINE = 4000.0 #engine force N           
-        self.MAX_BRAKE = 8000.0 #brake force N          
+        self.MAX_ENGINE = 15000.0 #engine force N           
+        self.MAX_BRAKE = 10000.0 #brake force N          
         self.DRAG = 0.42 #drag coefficient (N/(m/s)^2) 
 
         self.reset()
