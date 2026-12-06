@@ -7,6 +7,8 @@ import pygame_widgets
 import pygame
 from pygame_widgets.slider import Slider
 from pygame_widgets.textbox import TextBox
+from hill import Hill
+from controller import Controller
 
 from slide import Slide
 
@@ -33,6 +35,11 @@ FramePerSec = pygame.time.Clock()
 displaysurface = pygame.display.set_mode(
     (WIDTH, HEIGHT)
 )
+
+FIRST_HILL = Hill("sprites\\platforms\\placeholder_platform.png", (-400,300), (WIDTH,HEIGHT/2))
+
+CAR = Controller((5,50))
+
 #instance slide
 p_slide = Slide([50,450])
 i_slide = Slide([50,500])
@@ -51,18 +58,35 @@ p_output.disable()  # Act as label instead of textbox
 i_output.disable()  # Act as label instead of textbox
 d_output.disable()  # Act as label instead of textbox
 
+sprites = pygame.sprite.Group()
+
+sprites.add(FIRST_HILL)
+sprites.add(CAR)
+
 frame = 0
 while True:
     frame += 1
     events = pygame.event.get()
     # main game loop
+    # every tick it checks these
+    displaysurface.fill((255,255,255))
+
+    scroll_x = int(CAR.pos.x - (WIDTH / 2))
+    scroll_y = 0
+    if CAR.pos.y > HEIGHT:
+        scroll_y = int(CAR.pos.y - (HEIGHT / 2))
+
+    
     for event in events:
         if event.type ==pygame.QUIT:
             pygame.quit()
             run = False
             quit()
-    # every tick it checks these
-    displaysurface.fill((255,255,255))
+    for entity in sprites:   
+            draw_pos = (entity.pos[0] - scroll_x, entity.pos[1] - scroll_y)
+            displaysurface.blit(
+                entity.image, (int(draw_pos[0]), int(draw_pos[1]))
+            )
     p_output.setText(str(p_slider.getValue()))
     i_output.setText(str(i_slider.getValue()))
     d_output.setText(str(d_slider.getValue()))
