@@ -1,438 +1,131 @@
-<html lang="en-us"><script src="https://pygame-web.github.io/cdn/0.9.3/pythons.js" type=module id="site" data-python="python3.12" data-LINES=42 data-COLUMNS=132 data-os="vtx,snd,gui" async defer>#<!--
-
-print("""
-Loading pid-loop-simulation from pid-loop-simulation.apk
-    Pygbag Version : 0.9.3
-    Template Version : 0.9.3
-    Python  : 3.12
-    CDN URL : https://pygame-web.github.io/cdn/0.9.3/
-    Screen  : 1280x720
-    Title   : pid-loop-simulation
-    Folder  : pid-loop-simulation
-    Authors : pgw
-    SPDX-License-Identifier: cookiecutter.spdx
-
-""")
-
-import sys
-import asyncio
-import platform
-import json
-from pathlib import Path
-
-# do not rename
-async def custom_site():
-    import embed
-    platform.document.body.style.background = "#7f7f7f"
-
-    platform.window.transfer.hidden = true
-    platform.window.canvas.style.visibility = "visible"
-
-
-    bundle = "pid-loop-simulation"
-
-    # the C or js loader could do that but be explicit.
-    appdir = Path(f"/data/data/{bundle}") # /data/data/pid-loop-simulation
-    appdir.mkdir()
-
-
-    # unpack filesystem from compressed archive into work dir
-    if platform.window.location.host.find('.itch.zone')>0:
-        import zipfile
-        async with platform.fopen("pid-loop-simulation.apk", "rb") as archive:
-            with zipfile.ZipFile(archive) as zip_ref:
-                zip_ref.extractall(appdir.as_posix())
-    else:
-        import tarfile
-        async with platform.fopen("pid-loop-simulation.tar.gz", "rb") as archive:
-            tar = tarfile.open(fileobj=archive, mode="r:gz")
-            tar.extractall(path=appdir.as_posix(), filter='tar')
-            tar.close()
-
-    # preloader will change to work dir and prepend it to sys.path
-    platform.run_main(PyConfig, loaderhome= appdir / "assets", loadermain=None)
-
-
-    # wait preloading complete : that includes images and wasm compilation of bundled modules
-    while embed.counter()<0:
-        await asyncio.sleep(.1)
-
-    main = appdir / "assets" / "main.py"
-
-    # TODO: test for window.webkitAudioContext and block aio loop until gesture if accessing media manager play
-    # before a gesture is recorded ( touch or click )
-
-    # test/wait user media interaction
-    if not platform.window.MM.UME:
-
-        # now that apk is mounted we have access to font cache
-        # but we need to fill __file__ that is not yet set
-        __import__(__name__).__file__ = main
-
-        # now make a prompt
-        msg  = "Ready to start ! Please click/touch page"
-        platform.window.infobox.innerText = msg
-        print("\n"*4, f"    * Waiting for media user engagement. {msg} *" , "\n"*4)
-
-        while not platform.window.MM.UME:
-            await asyncio.sleep(.1)
-
-    # start async top level machinery if not started and add a console in any case if requested.
-    await TopLevel_async_handler.start_toplevel(platform.shell, console=window.python.config.debug)
-
-    # now that apk is mounted we have access to font cache
-    # but we need to fill __file__/__name__ that are not yet set
-    __import__(__name__).__file__ = main
-
-
-    def ui_callback(pkg):
-        platform.window.infobox.innerText = f"installing {pkg}"
-
-    await shell.source(main, callback=ui_callback)
-
-    # if you don't reach that step
-    # your main.py has an infinite sync loop somewhere !
-
-    platform.window.infobox.style.display = "none"
-    platform.window.config.gui_divider = 1
-    platform.window.window_resize()
-    print("default.tmpl: done")
-
-    shell.interactive()
-
-asyncio.run( custom_site() )
-
-
-
-
-
-
-
-
-
-
-
-
-# BEGIN BLOCK
-#
-# now this is the html part you can (and should) customize
-# It is not mandatory : pygame-script when it reads the first line (also called
-# shebang ) of above code create absolute minimal widget set
-# required for running with default rules
-#
-# do not alter that comment block it is separating python code from html code
-# =============================================================================
-# --></script><head><!--
-//=============================================================================
-//
-//
-//
-//
-//
-//
-//
-
-    {%- if cookiecutter.comment != "" -%}
-{{cookiecutter.comment}}
-    {% endif %}
-
---><script type="application/javascript">
-// END BLOCK
-
-
-
-// this dict is available under PyConfig.config from __main__
-
-config = {
-    xtermjs : "1" ,
-    _sdl2 : "canvas",
-    user_canvas : 0,
-    user_canvas_managed : 0,
-    gui_divider : 2,
-    ume_block : 1,
-    can_close : 0,
-    archive : "pid-loop-simulation",
-    gui_debug : 2,
-    cdn : "https://pygame-web.github.io/cdn/0.9.3/",
-    autorun : 0,
-    PYBUILD : "3.12",
-    fb_ar   :  1.77,
-    fb_width : "1280",
-    fb_height : "720"
-}
-
-function show_infobox() {
-    infobox.style.display = "block";
-
-    // Measure box
-    const w = infobox.offsetWidth;
-    const h = infobox.offsetHeight;
-
-    // Center in viewport
-    const left = (window.innerWidth - w) / 2;
-    const top = (window.innerHeight - h) / 2;
-
-    infobox.style.left = left + "px";
-    infobox.style.top = top + "px";
-}
-
-</script>
-
-    <title>pid-loop-simulation</title>
-    <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="viewport" content="height=device-height, initial-scale=1.0">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes"/>
-
-
-    <link rel="icon" type="image/png" href="favicon.png" sizes="16x16">
-
-    <style>
-        #status {
-            display: inline-block;
-            vertical-align: top;
-            margin-top: 20px;
-            margin-left: 30px;
-            font-weight: bold;
-            color: rgb(120, 120, 120);
-        }
-
-        #progress {
-            height: 20px;
-            width: 300px;
-        }
-
-        #infobox {
-            position: fixed; /* center relative to viewport */
-            background: green;
-            color: blue;
-            font-weight: bold;
-            padding: 12px 24px;
- /*           display: none; */
-            z-index: 999999;
-        }
-        div.emscripten { text-align: center; }
-        div.emscripten_border { border: 1px solid black; }
-        div.thick_border { border: 4px solid black; }
-
-        /* the canvas *must not* have any border or padding, or mouse coords will be wrong */
-        /* average size of droid screen 470dp x 320dp  */
-        canvas.emscripten {
-            border: 0px none;
-            background-color: transparent;
-            width: 100%;
-            height: 100%;
-            z-index: 5;
-
-            padding: 0;
-            margin: 0 auto;
-
-            position: absolute;
-            top: 0;
-            bottom: 0;
-            left: 0;
-            right: 0;
-        }
-
-        body {
-            font-family: arial;
-            margin: 0;
-            padding: none;
-            background-color:powderblue;
-        }
-
-        .topright{
-           position:absolute;
-           top:0px;
-           right:0px;
-        }
-
-        .bottomright {
-            position:absolute;
-            top: 40%;
-            right: 0px;
-        }
-
-        .center {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .trinfo{
-           position: relative;
-           right: 0px;
-           border: 1px solid black;
-        }
-
-        .framed{
-           position: relative;
-           top: 150px;
-           right: 10px;
-           border: 1px solid black;
-        }
-    </style>
-
-    <script>
-/*
-        if (navigator.serviceWorker)
-            navigator.serviceWorker.register("https://pygame-web.github.io/cdn/0.9.3/pygbag0.9.3.js")
-        else
-            console.warn("Service workers not supported")
-*/
-    </script>
-
-    <script src="https://pygame-web.github.io/cdn/0.9.3//browserfs.min.js"></script>
-
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PID Control: Cruise Control Simulation</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<style>
+:root{--bg:#fafaf7;--fg:#1f2328;--mut:#5b6470;--line:#c9c9c0;--acc:#2f7d4f}
+@media (prefers-color-scheme:dark){:root{--bg:#16181a;--fg:#e6e6e1;--mut:#9aa3ad;--line:#4a5056;--acc:#6fcf97}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 system-ui,sans-serif}
+header{padding:56px 20px 32px;text-align:center;border-bottom:1px solid var(--line)}
+header h1{margin:0 0 8px;font-size:2.2rem}
+nav{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:18px;overflow-x:auto;padding:10px 20px;justify-content:center;z-index:5}
+nav a{color:var(--acc);text-decoration:none;white-space:nowrap;font-size:.95rem}
+main{max-width:800px;margin:0 auto;padding:10px 20px 60px}
+section{padding-top:36px}
+h2{border-bottom:2px solid var(--acc);padding-bottom:4px}
+h3{margin-top:28px}
+.space{height:120px}
+.space.sm{height:70px}
+.sim{width:100%;aspect-ratio:16/9;border:1px solid var(--line);border-radius:10px;background:#222}
+footer{text-align:center;color:var(--mut);padding:30px 20px;border-top:1px solid var(--line);font-size:.9rem}
+</style>
 </head>
-
 <body>
+<header>
+<h1>PID Control, Explained with a Car</h1>
+<!-- Subtitle / names / course info -->
+<div class="space sm"></div>
+</header>
+<nav>
+<a href="#sim">Simulation</a><a href="#intro">Intro</a><a href="#p">Proportional</a><a href="#i">Integral</a><a href="#d">Derivative</a><a href="#ode">The ODE</a><a href="#build">Add PID</a><a href="#plug">Your PID</a><a href="#resources">Resources</a>
+</nav>
+<main>
 
-    <div id="transfer" align=center>
-<!--        <div class="spinner" id='spinner'></div> -->
-        <div class="emscripten" id="status">Downloading...</div>
-        <div class="emscripten">
-            <progress value="0" max="100" id="progress"></progress>
-        </div>
-    </div>
+<section id="sim">
+<h2>The Simulation</h2>
+<!-- Write: short description of the simulation and how to use the sliders -->
+<div class="space sm"></div>
+<iframe class="sim" src="simulator/index.html" title="PID cruise control simulation" allow="autoplay; fullscreen"></iframe>
+<p style="color:var(--mut);font-size:.9rem"><a href="simulator/index.html" style="color:var(--acc)">Open the simulation in its own tab.</a></p>
+</section>
 
+<section id="intro">
+<h2>Overview / Intro to PID and ODEs</h2>
+<!-- Write: what PID is and where it is used (cruise control, balance, flight pathing, heating, other) -->
+<div class="space"></div>
+<!-- Write: the three coefficients (proportional, integral, derivative) and how they shape the response -->
+<div class="space"></div>
+</section>
 
+<section id="p">
+<h2>What is Proportional?</h2>
+<!-- Write: definition. Error e(t) and the proportional gain Kc -->
+<div class="space"></div>
+<!-- Write: worked example (error, gain, response) -->
+<div class="space sm"></div>
+<!-- Write: simulation prompt. Set I and D to ___, increase P. What do you see with little P? With a lot of P? -->
+<div class="space sm"></div>
+<!-- Write: large gain, oscillation, and why P alone cannot reach equilibrium -->
+<div class="space sm"></div>
+</section>
 
-    <canvas class="emscripten" id="canvas"
-width="1px"
-height="1px"
-    oncontextmenu="event.preventDefault()" tabindex=1>
-    </canvas>
+<section id="i">
+<h2>What is Integral?</h2>
+<!-- Write: definition and what it adds beyond e(t) -->
+<div class="space"></div>
+<!-- Write: simulation prompt for I -->
+<div class="space sm"></div>
+</section>
 
-    <canvas class="emscripten" id="canvas3d"
-width="1280px"
-height="720px"
-    oncontextmenu="event.preventDefault()" tabindex=1 hidden>
-    </canvas>
+<section id="d">
+<h2>What is Derivative?</h2>
+<!-- Write: definition. Trends and future error, the car going up a hill -->
+<div class="space"></div>
+<!-- Write: simulation prompt. What do you notice as Td gets larger and smaller? -->
+<div class="space sm"></div>
+<!-- Write: large Td, noise sensitivity, why most systems use small amounts -->
+<div class="space sm"></div>
+</section>
 
-    <div id="infobox">Loading, please wait ...</div>
+<section id="ode">
+<h2>Setting Up the 2nd Order ODE</h2>
+<!-- Write: walk through setting up the ODE (force balance, assumptions) -->
+<div class="space"></div>
+<!-- Write: linearize? -->
+<div class="space"></div>
+</section>
 
-    <div id=html></div>
+<section id="build">
+<h2>Incorporating PID</h2>
+<!-- Write: walk through adding PID to the model (do not give the final equation) -->
+<div class="space"></div>
+<!-- Write: calculating the error -->
+<div class="space sm"></div>
+</section>
 
-    <div id=crt  class=bottomright >
+<section id="plug">
+<h2>Put Your PID into Our Simulator</h2>
+<!-- Write: instructions for entering their gains into the simulation above -->
+<div class="space"></div>
+<!-- Write: website integration notes / closing -->
+<div class="space sm"></div>
+</section>
 
-        <div id="system" hidden>
-            <div class="button-container">
-                <button id="aiostop" disabled>AIO ⏏︎</button>
-                <button id="aiopaused_true" disabled>AIO ■</button>
-                <button id="aiopaused_false" disabled>AIO ▶</button>
-                <button id="pygame_mixer_music_pause" disabled>Music ■</button>
-            </div>
+<section id="resources">
+<h2>Resources</h2>
+<h3>Textbooks</h3>
+<ul>
+<li><i>Feedback Systems: An Introduction for Scientists and Engineers</i> by Åström and Murray. Free online at fbswiki.org; cruise control is its running example.</li>
+<li><i>Modern Control Engineering</i> by Ogata, or <i>Feedback Control of Dynamic Systems</i> by Franklin, Powell and Emami-Naeini.</li>
+</ul>
+<h3>Online courses and tutorials</h3>
+<ul>
+<li><a href="https://ctms.engin.umich.edu/CTMS/index.php?example=CruiseControl&section=ControlPID" style="color:var(--acc)">Control Tutorials for MATLAB and Simulink: Cruise Control</a></li>
+<li>Brian Douglas's control theory videos on YouTube</li>
+<li>MIT OpenCourseWare courses on dynamics and control</li>
+</ul>
+<h3>Tools</h3>
+<ul>
+<li>Python: SciPy, NumPy, Matplotlib and the python-control library</li>
+<li>MATLAB/Simulink, or Octave as a free alternative</li>
+</ul>
+</section>
 
-            <div class="button-container">
-                <div id=load_min>min</div>
-                <div id=load_avg>avg</div>
-                <div id=load_max>max</div>
-              <button id="load_rst" disabled>RESET</button>
-            </div>
-
-            <div id="level">(battery level unknown)</div>
-            <div id="stateBattery">(charging state unknown)</div>
-
-        </div>
-
-        <div id=box class="emscripten_border" hidden=true>
-
-            <div id="info" class="trinfo"></div>
-
-            <iframe id="iframe" class="framed" name="iframe"
-width="470px" height="90%"
-allowtransparency="true"
-style="z-index: 10;"
-style="background: #FFFFFF;"
-frameborder="1"
-                allowfullscreen="true"
-                webkitallowfullscreen="true"
-                msallowfullscreen="true"
-                mozallowfullscreen="true"
-                sandbox="allow-same-origin allow-top-navigation allow-scripts allow-pointer-lock"
-                allow="autoplay; fullscreen *; geolocation; microphone; camera; midi; monetization; xr-spatial-tracking; gamepad; gyroscope; accelerometer; xr; cross-origin-isolated"
-                src="https://pygame-web.github.io/cdn/0.9.3/empty.html"
-                scrolling="yes">
-            </iframe>
-        </div>
-
-    </div>
-
-
-    <div id="dlg" hidden>
-        <input type="file" id="dlg_multifile" multiple accept="image/*">
-        <label for="dlg_multifile">Select files</label>
-    </div>
-
-    <div id="pyconsole">
-        <div id="terminal" tabIndex=1 align="left"></div>
-    </div>
-
-    <script type="application/javascript">
-
-    globalThis.__canvas_resized = (self, ecw, ech) => {
-        console.warn("TODO: panda3d canvas monitor", self, ecw, ech)
-    }
-
-    async function custom_onload(debug_hidden) {
-        // this is called before anything python is loaded
-        // make your js customization here
-        console.log(__FILE__, "custom_onload")
-
-        pyconsole.hidden = debug_hidden
-        system.hidden = debug_hidden
-        transfer.hidden = debug_hidden
-        info.hidden = debug_hidden
-        box.hidden =  debug_hidden
-
-        show_infobox()
-    }
-
-    function custom_prerun(){
-        // no python main and no (MEMFS + VFS) yet.
-        console.log(__FILE__, "custom_prerun")
-
-    }
-
-    function custom_postrun(){
-        // python main and no VFS filesystem yet.
-        console.log(__FILE__, "custom_postrun")
-
-    }
-
-    function debug() {
-        // allow to gain access to dev tools from js console
-        // but only on desktop. difficult to reach when in iframe
-        python.config.debug = true
-        custom_onload(false)
-        Module.PyRun_SimpleString("shell.uptime()")
-        window_resize()
-    }
-
-    function info_inline(data){
-        document.getElementById("info").innerHTML = data
-    }
-
-    function info_online(url) {
-        // display info about current APK
-        fetch( url /*, options */)
-            .then((response) => response.text())
-            .then((html) => {
-                info_inline(html);
-        })
-        .catch((error) => {
-            console.warn(error);
-        });
-    }
-
-    function frame_online(url) {
-        window.frames["iframe"].location = url;
-    }
-
-    </script>
-
+</main>
+<footer>Built with pygame and pygbag.</footer>
 </body>
 </html>
