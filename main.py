@@ -67,9 +67,22 @@ def draw_bar(surface, font, label, value, x, y, color, width=150, height=16):
 
 def draw_hud(surface, font, target, speed, throttle, brake):
     x, y = 20, 20
-    panel = pygame.Surface((330, 165), pygame.SRCALPHA)
-    panel.fill((0, 0, 0, 150))
-    surface.blit(panel, (x - 10, y - 10))
+    panel1 = pygame.Surface((330, 165), pygame.SRCALPHA)
+    panel1.fill((0, 0, 0, 150))
+    surface.blit(panel1, (x - 10, y - 10))
+
+    panel2 = pygame.Surface((330, 165), pygame.SRCALPHA)
+    panel2.fill((0, 0, 0, 150))
+    surface.blit(panel2, (x + 640, y - 10))
+    
+    kp = p_slider.getValue() / P_SCALE
+    ki = i_slider.getValue() / I_SCALE
+    kd = d_slider.getValue() / D_SCALE
+    ctrl.set_gains(kp, ki, kd)
+    
+    p_output.setText(f"{kp:.2f}")
+    i_output.setText(f"{ki:.2f}")
+    d_output.setText(f"{kd:.2f}")
 
     surface.blit(font.render(f"Target speed:  {target:5.1f} m/s", True,
                              (255, 200, 80)), (x, y))
@@ -94,9 +107,9 @@ displaysurface = pygame.display.set_mode(
 CAR = Controller((50,50))
 
 #instance slide
-p_slide = Slide([50,450], P_SCALE)
-i_slide = Slide([50,500], I_SCALE)
-d_slide = Slide([50,550], D_SCALE)
+p_slide = Slide([680,20], P_SCALE)
+i_slide = Slide([680,70], I_SCALE)
+d_slide = Slide([680,120], D_SCALE)
 
 #output size x and y
 p_slider = Slider(displaysurface, p_slide.bar_x, p_slide.bar_y, p_slide.bar_size_x, p_slide.bar_size_y, min=p_slide.min, max=p_slide.max, step=p_slide.step)
@@ -131,20 +144,6 @@ labels = [
     (d_slide, "D  (kd, derivative)"),
 ]
 
-def close_sim():
-    pygame.event.post(pygame.event.Event(pygame.QUIT))
-
-close_button = Button(
-    displaysurface, WIDTH - 110, 10, 100, 40,
-    text="Close", fontSize=24,
-    inactiveColour=(200, 60, 60),
-    hoverColour=(230, 80, 80),
-    pressedColour=(150, 30, 30),
-    textColour=(255, 255, 255),
-    radius=6,
-    onClick=close_sim,
-)
-
 ctrl = PID()
 
 
@@ -161,15 +160,7 @@ async def main():
         scroll_y = 0
         if CAR.pos.y > HEIGHT:
             scroll_y = int(CAR.pos.y - (HEIGHT / 2))
-        # each frame
-        kp = p_slider.getValue() / P_SCALE
-        ki = i_slider.getValue() / I_SCALE
-        kd = d_slider.getValue() / D_SCALE
-        ctrl.set_gains(kp, ki, kd)
 
-        p_output.setText(f"{kp:.2f}")
-        i_output.setText(f"{ki:.2f}")
-        d_output.setText(f"{kd:.2f}")
         theta = slope_angle(CAR.pos.x)
         ctrl.TARGET = target_slider.getValue()
         speed = ctrl.update(theta)
