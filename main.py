@@ -45,14 +45,15 @@ REAR_INSET = 0.33
 FRONT_INSET = 0.31
 WHEEL_SINK = 2
 
-def ground_y(x):
+
+def ground_y(x, wave_len):
     #height of gnd (sin wave)
-    return GROUND_BASE - 100 * math.sin(x / 400)
+    return GROUND_BASE - 100 * math.sin(x / (wave_len+100))
 
 
-def slope_angle(x):
+def slope_angle(x, wave_len):
     #slope of gnd
-    dy = ground_y(x + 1) - ground_y(x) 
+    dy = ground_y(x + 1, wave_len) - ground_y(x, wave_len) 
     return math.atan2(-dy, 1)
 
 def draw_bar(surface, font, label, value, x, y, color, width=150, height=16):
@@ -74,6 +75,8 @@ def draw_hud(surface, font, target, speed, throttle, brake):
     panel2 = pygame.Surface((330, 165), pygame.SRCALPHA)
     panel2.fill((0, 0, 0, 150))
     surface.blit(panel2, (x + 640, y - 10))
+
+    wave_len = wave_slider.getValue() #100-800
     
     kp = p_slider.getValue() / P_SCALE
     ki = i_slider.getValue() / I_SCALE
@@ -87,9 +90,13 @@ def draw_hud(surface, font, target, speed, throttle, brake):
     surface.blit(font.render(f"Target speed:  {target:5.1f} m/s", True,
                              (255, 200, 80)), (x, y))
     surface.blit(font.render(f"Current speed: {speed:5.1f} m/s", True,
-                             (120, 200, 255)), (x, y + 25))
+                             (120, 200, 255)), (x, y + 18))
+    surface.blit(font.render("Hill Wavelength", True,
+                             (120, 200, 255)), (x, y + 58))
     draw_bar(surface, font, "Throttle", throttle, x, y + 96, (60, 200, 80))
     draw_bar(surface, font, "Brake", brake, x, y + 124, (220, 60, 60))
+
+    return wave_len
 
 
 # telling pygame to set the caption to PID Simulation
@@ -111,12 +118,16 @@ p_slide = Slide([680,20], P_SCALE)
 i_slide = Slide([680,70], I_SCALE)
 d_slide = Slide([680,120], D_SCALE)
 
+wave_slide = Slide([20,95], 700)
+
 #output size x and y
 p_slider = Slider(displaysurface, p_slide.bar_x, p_slide.bar_y, p_slide.bar_size_x, p_slide.bar_size_y, min=p_slide.min, max=p_slide.max, step=p_slide.step)
 i_slider = Slider(displaysurface, i_slide.bar_x, i_slide.bar_y, i_slide.bar_size_x, i_slide.bar_size_y, min=i_slide.min, max=i_slide.max, step=i_slide.step)
 d_slider = Slider(displaysurface, d_slide.bar_x, d_slide.bar_y, d_slide.bar_size_x, d_slide.bar_size_y, min=d_slide.min, max=d_slide.max, step=d_slide.step)
+wave_slider = Slider(displaysurface, wave_slide.bar_x, wave_slide.bar_y, wave_slide.bar_size_x, wave_slide.bar_size_y, min=wave_slide.min, max=wave_slide.max, step=wave_slide.step)
 
-target_slider = Slider(displaysurface, 20, 78, 290, 10,
+
+target_slider = Slider(displaysurface, 20, 58, 290, 10,
                        min=0, max=200, step=1, initial=25,
                        handleColour=(255, 200, 80))
 
@@ -148,6 +159,7 @@ ctrl = PID()
 
 
 async def main():
+    wave_len = 400
     frame = 0
     while True:
         frame += 1
@@ -157,18 +169,15 @@ async def main():
         displaysurface.fill((255,255,255))
 
         scroll_x = int(CAR.pos.x - (WIDTH / 2))
-        scroll_y = 0
-        if CAR.pos.y > HEIGHT:
-            scroll_y = int(CAR.pos.y - (HEIGHT / 2))
 
-        theta = slope_angle(CAR.pos.x)
+        theta = slope_angle(CAR.pos.x,wave_len)
         ctrl.TARGET = target_slider.getValue()
         speed = ctrl.update(theta)
         CAR.pos.x += speed * PX_PER_M * math.cos(theta) * ctrl.DT
 
 
         #drawing platform
-        points = [(sx, ground_y(scroll_x + sx)) for sx in range(0, WIDTH + 10, 10)]
+        points = [(sx, ground_y(scroll_x + sx, wave_len)) for sx in range(0, WIDTH + 10, 10)]
         points += [(WIDTH, HEIGHT), (0, HEIGHT)]
         pygame.draw.polygon(displaysurface, (90,70,50), points)
 
@@ -177,7 +186,7 @@ async def main():
             displaysurface.blit(text, (slide.bar_x + slide.bar_size_x + 15,
                                 slide.bar_y - 6))
 
-        draw_hud(displaysurface, font, ctrl.TARGET, ctrl.speed, ctrl.throttle, ctrl.brake)
+        wave_len = draw_hud(displaysurface, font, ctrl.TARGET, ctrl.speed, ctrl.throttle, ctrl.brake)
         car_w, car_h = CAR.image.get_size()
 
         rear_local = -car_w / 2 + car_w * REAR_INSET
@@ -186,8 +195,8 @@ async def main():
 
         rear_x = CAR.pos.x + rear_local
         front_x = CAR.pos.x + front_local
-        rear_y = ground_y(rear_x)
-        front_y = ground_y(front_x)
+        rear_y = ground_y(rear_x, wave_len)
+        front_y = ground_y(front_x, wave_len)
 
         angle = math.atan2(rear_y - front_y, front_x - rear_x)
 
