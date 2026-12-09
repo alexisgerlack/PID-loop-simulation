@@ -1,6 +1,14 @@
 import math
+import random
+from collections import deque
+
 G = 9.81
 C_RR = .015 #roll coeff
+
+#making it "breakable"
+SENSOR_LAG = .15 #in s
+ACTUATOR_LAG = .25 #in s
+NOISE_STD = .02 #m/s speed sensor noise to break d
 
 class PID():
 
@@ -14,20 +22,32 @@ class PID():
         self.MAX_BRAKE = 10000.0 #brake force N          
         self.DRAG = 0.42 #drag coefficient (N/(m/s)^2) 
 
+        self.delay_frames = max(1, round(SENSOR_LAG / self.DT))
         self.reset()
 
     def reset(self):
-        self.speed = 0.0; 
-        self.integral = 0.0; 
-        self.prev_speed = 0.0; 
-        self.throttle = 0.0; 
-        self.brake = 0.0;  
+        self.speed = 0.0
+        self.integral = 0.0
+        self.prev_meas = 0.0
+        self.actual = 0.0
+        self.throttle = 0.0
+        self.brake = 0.0
+        self.speed_hist = deque([0.0] * self.delay_frames, maxlen=self.delay_frames)
+
+    def measure(self):
+        self.speed_hist.append(self.speed)
+        return self.speed_hist[0] +random.gauss(0, NOISE_STD)
 
     def set_gains(self, kp, ki, kd):
         #for when controller change the PID
         self.KP = kp
         self.KI = ki
-        self.KD = kd    
+        self.KD = kd   
+
+    def update(self, theta =0.0):
+        self.pid()
+        self.car_step(self.throttle, self.brake, theta)
+        return self.speed
 
     def car_step(self, throttle, brake, theta = 0.0):
         """theta: slope angle in radians, positive = uphill."""
@@ -40,17 +60,16 @@ class PID():
         self.speed = max(self.speed + force / self.MASS * self.DT, 0.0)
 
     def pid(self):
-        error = self.TARGET - self.speed
-        derivative = -(self.speed - self.prev_speed) / self.DT  
-        self.prev_speed = self.speed
+        meas = self.measure()
+        error = self.TARGET - meas
+        derivative = -(meas - self.prev_meas) / self.DT  
+        self.prev_meas = meas
 
         output = self.KP * error + self.KI * self.integral + self.KD * derivative
         if abs(output) < 1.0:                   
-            self.integral += error * self.DT               
-        output = max(-1.0, min(1.0, output))      
-        self.throttle, self.brake = max(output, 0.0), max(-output, 0.0)  
+            self.integral += error * self.DT  
+        cmd = max(-1.0, min(1.0, output))
 
-    def update(self, theta =0.0):
-        self.pid()
-        self.car_step(self.throttle, self.brake, theta)
-        return self.speed
+        alpha = self.DT / (ACTUATOR_LAG + self.DT)
+        self.actual += alpha * (cmd - self.actual)
+        self.throttle, self.brake = min(1.0, max(output, 0.0)), min(max(-output, 0.0), 1.0)

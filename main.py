@@ -28,7 +28,7 @@ WIDTH = 1000
 # setting acceleration of the car as it moves
 ACC = 0.8
 # setting friction of the car as it moves
-FRIC = -0.4
+FRIC = -0.7
 # setting frames per second
 FPS = 60
 #car soze
