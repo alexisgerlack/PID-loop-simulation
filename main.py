@@ -12,6 +12,7 @@ import pygame
 from pygame_widgets.slider import Slider
 from pygame_widgets.textbox import TextBox
 from controller import Controller
+from speedometer import Speedometer
 from PID import PID
 import math
 from pygame_widgets.button import Button
@@ -28,7 +29,7 @@ WIDTH = 1000
 # setting acceleration of the car as it moves
 ACC = 0.8
 # setting friction of the car as it moves
-FRIC = -0.7
+FRIC = -1
 # setting frames per second
 FPS = 60
 #car soze
@@ -112,6 +113,7 @@ displaysurface = pygame.display.set_mode(
 )
 
 CAR = Controller((50,50))
+DIAL = Speedometer()
 
 #instance slide
 p_slide = Slide([680,20], P_SCALE)
@@ -216,7 +218,10 @@ async def main():
                 run = False
                 return
 
+        DIAL.draw_speedometer(displaysurface,speed)
+        DIAL.draw_target(displaysurface, ctrl.TARGET)
         pygame_widgets.update(events)
+        DIAL.warning(displaysurface)
         pygame.display.update()
         FramePerSec.tick(FPS)
         await asyncio.sleep(0)
