@@ -11,13 +11,12 @@ import pygame_widgets
 import pygame
 from pygame_widgets.slider import Slider
 from pygame_widgets.textbox import TextBox
+from button import MyButton
 from controller import Controller
 from speedometer import Speedometer
 from PID import PID
 import math
-from pygame_widgets.button import Button
 import asyncio
-
 from slide import Slide
 
 pygame.init()
@@ -46,6 +45,8 @@ REAR_INSET = 0.33
 FRONT_INSET = 0.31
 WHEEL_SINK = 2
 
+is_sim = False
+is_learn = False
 
 def ground_y(x, wave_len):
     #height of gnd (sin wave)
@@ -98,6 +99,13 @@ def draw_hud(surface, font, target, speed, throttle, brake):
     draw_bar(surface, font, "Brake", brake, x, y + 124, (220, 60, 60))
 
     return wave_len
+
+simulation_button = MyButton(400,300,200,60, "Simulate", (50,120,200), pygame.font.SysFont(None, 36))
+learn_button = MyButton(400,800,200,60, "Learn", (50,120,200), pygame.font.SysFont(None, 36))
+def start_screen(surface):
+    simulation_button.draw(surface)
+    learn_button.draw(surface)
+
 
 
 # telling pygame to set the caption to PID Simulation
@@ -161,6 +169,8 @@ ctrl = PID()
 
 
 async def main():
+    global is_sim
+    global is_learn
     wave_len = 400
     frame = 0
     while True:
@@ -170,61 +180,97 @@ async def main():
         # every tick it checks these
         displaysurface.fill((255,255,255))
 
-        scroll_x = int(CAR.pos.x - (WIDTH / 2))
+        if is_sim:
+            scroll_x = int(CAR.pos.x - (WIDTH / 2))
+            theta = slope_angle(CAR.pos.x,wave_len)
+            ctrl.TARGET = target_slider.getValue()
+            speed = ctrl.update(theta)
+            CAR.pos.x += speed * PX_PER_M * math.cos(theta) * ctrl.DT
 
-        theta = slope_angle(CAR.pos.x,wave_len)
-        ctrl.TARGET = target_slider.getValue()
-        speed = ctrl.update(theta)
-        CAR.pos.x += speed * PX_PER_M * math.cos(theta) * ctrl.DT
+            #drawing platform
+            points = [(sx, ground_y(scroll_x + sx, wave_len)) for sx in range(0, WIDTH + 10, 10)]
+            points += [(WIDTH, HEIGHT), (0, HEIGHT)]
+            pygame.draw.polygon(displaysurface, (90,70,50), points)
+
+            for slide, name in labels:
+                text = font.render(name, True, (255, 255, 255))
+                displaysurface.blit(text, (slide.bar_x + slide.bar_size_x + 15,
+                                    slide.bar_y - 6))
+
+            wave_len = draw_hud(displaysurface, font, ctrl.TARGET, ctrl.speed, ctrl.throttle, ctrl.brake)
+            car_w, car_h = CAR.image.get_size()
+
+            rear_local = -car_w / 2 + car_w * REAR_INSET
+            front_local = car_w / 2 - car_w * FRONT_INSET
+            mid_local = (rear_local + front_local) / 2
+
+            rear_x = CAR.pos.x + rear_local
+            front_x = CAR.pos.x + front_local
+            rear_y = ground_y(rear_x, wave_len)
+            front_y = ground_y(front_x, wave_len)
+
+            angle = math.atan2(rear_y - front_y, front_x - rear_x)
+
+            mid_x = (rear_x + front_x) / 2 - scroll_x
+            mid_y = (rear_y + front_y) / 2
+            lift = car_h / 2 - WHEEL_SINK
+            cx = mid_x - (lift) * math.sin(angle) - mid_local * math.cos(angle)
+            cy = mid_y - (lift) * math.cos(angle) + mid_local * math.sin(angle)
+
+            rotated = pygame.transform.rotate(CAR.image, math.degrees(angle))
+            displaysurface.blit(rotated, rotated.get_rect(center=(cx, cy)))
+
+            
+            for event in events:
+                if event.type ==pygame.QUIT:
+                    pygame.quit()
+                    run = False
+                    return
+
+            DIAL.draw_speedometer(displaysurface,speed)
+            DIAL.draw_target(displaysurface, ctrl.TARGET)
+            pygame_widgets.update(events)
+            DIAL.warning(displaysurface)
+            pygame.display.update()
+            FramePerSec.tick(FPS)
+            await asyncio.sleep(0)
+
+        elif is_learn:
+            start_screen(displaysurface)
+            displaysurface.fill((30, 30, 30))
+            displaysurface.blit(text_surface, text_rect)
+
+            # Refresh the display
+            pygame.display.flip()
+            clock.tick(60)
 
 
-        #drawing platform
-        points = [(sx, ground_y(scroll_x + sx, wave_len)) for sx in range(0, WIDTH + 10, 10)]
-        points += [(WIDTH, HEIGHT), (0, HEIGHT)]
-        pygame.draw.polygon(displaysurface, (90,70,50), points)
-
-        for slide, name in labels:
-            text = font.render(name, True, (255, 255, 255))
-            displaysurface.blit(text, (slide.bar_x + slide.bar_size_x + 15,
-                                slide.bar_y - 6))
-
-        wave_len = draw_hud(displaysurface, font, ctrl.TARGET, ctrl.speed, ctrl.throttle, ctrl.brake)
-        car_w, car_h = CAR.image.get_size()
-
-        rear_local = -car_w / 2 + car_w * REAR_INSET
-        front_local = car_w / 2 - car_w * FRONT_INSET
-        mid_local = (rear_local + front_local) / 2
-
-        rear_x = CAR.pos.x + rear_local
-        front_x = CAR.pos.x + front_local
-        rear_y = ground_y(rear_x, wave_len)
-        front_y = ground_y(front_x, wave_len)
-
-        angle = math.atan2(rear_y - front_y, front_x - rear_x)
-
-        mid_x = (rear_x + front_x) / 2 - scroll_x
-        mid_y = (rear_y + front_y) / 2
-        lift = car_h / 2 - WHEEL_SINK
-        cx = mid_x - (lift) * math.sin(angle) - mid_local * math.cos(angle)
-        cy = mid_y - (lift) * math.cos(angle) + mid_local * math.sin(angle)
-
-        rotated = pygame.transform.rotate(CAR.image, math.degrees(angle))
-        displaysurface.blit(rotated, rotated.get_rect(center=(cx, cy)))
-
-        
-        for event in events:
-            if event.type ==pygame.QUIT:
-                pygame.quit()
-                run = False
-                return
-
-        DIAL.draw_speedometer(displaysurface,speed)
-        DIAL.draw_target(displaysurface, ctrl.TARGET)
-        pygame_widgets.update(events)
-        DIAL.warning(displaysurface)
-        pygame.display.update()
-        FramePerSec.tick(FPS)
-        await asyncio.sleep(0)
+            for event in events:
+                if event.type ==pygame.QUIT:
+                    pygame.quit()
+                    run = False
+                    return
+            pygame.display.update()
+            FramePerSec.tick(FPS)
+            await asyncio.sleep(0)
+            continue
+                
+        else:
+            start_screen(displaysurface)
+            for event in events:
+                if event.type ==pygame.QUIT:
+                    pygame.quit()
+                    run = False
+                    return
+                if simulation_button.is_clicked(event):
+                    is_sim = True
+                if learn_button.is_clicked(event):
+                    is_learn = True
+            pygame.display.update()
+            FramePerSec.tick(FPS)
+            await asyncio.sleep(0)
+            continue
+    
 
 asyncio.run(main())
         
