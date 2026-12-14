@@ -39,6 +39,7 @@ I_SCALE = 100
 D_SCALE = 100
 FONT_SIZE = 17
 font = pygame.font.Font(None, FONT_SIZE + 7)
+title_font = pygame.font.Font(None, 175)
 GROUND_BASE = 400
 #how far the wheels are fom eachother as a fraction of the cars length, idk if this is right
 REAR_INSET = 0.33
@@ -59,12 +60,12 @@ def slope_angle(x, wave_len):
     return math.atan2(-dy, 1)
 
 def draw_bar(surface, font, label, value, x, y, color, width=150, height=16):
-    surface.blit(font.render(label, True, (255, 255, 255)), (x, y - 1))
+    surface.blit(font.render(label, True, (255, 245, 238)), (x, y - 1))
     bar_x = x + 80
     pygame.draw.rect(surface, (60, 60, 60), (bar_x, y, width, height))
     pygame.draw.rect(surface, color, (bar_x, y, int(width * value), height))
-    pygame.draw.rect(surface, (255, 255, 255), (bar_x, y, width, height), 1)
-    surface.blit(font.render(f"{value * 100:3.0f}%", True, (255, 255, 255)),
+    pygame.draw.rect(surface, (255, 245, 238), (bar_x, y, width, height), 1)
+    surface.blit(font.render(f"{value * 100:3.0f}%", True, ((255, 245, 238))),
                  (bar_x + width + 8, y - 1))
 
 
@@ -90,18 +91,18 @@ def draw_hud(surface, font, target, speed, throttle, brake):
     d_output.setText(f"{kd:.2f}")
 
     surface.blit(font.render(f"Target speed:  {target:5.1f} m/s", True,
-                             (255, 200, 80)), (x, y))
+                             (143, 140, 231)), (x, y))
     surface.blit(font.render(f"Current speed: {speed:5.1f} m/s", True,
-                             (120, 200, 255)), (x, y + 18))
+                             (143, 140, 231)), (x, y + 18))
     surface.blit(font.render("Hill Wavelength", True,
-                             (120, 200, 255)), (x, y + 58))
-    draw_bar(surface, font, "Throttle", throttle, x, y + 96, (60, 200, 80))
-    draw_bar(surface, font, "Brake", brake, x, y + 124, (220, 60, 60))
+                             (143, 140, 231)), (x, y + 58))
+    draw_bar(surface, font, "Throttle", throttle, x, y + 96, (34, 139, 34))
+    draw_bar(surface, font, "Brake", brake, x, y + 124, (201, 111, 82))
 
     return wave_len
 
-simulation_button = MyButton(400,300,200,60, "Simulate", (50,120,200), pygame.font.SysFont(None, 36))
-learn_button = MyButton(400,800,200,60, "Learn", (50,120,200), pygame.font.SysFont(None, 36))
+simulation_button = MyButton(400,300,200,60, "Simulate", (143, 140, 231), pygame.font.SysFont(None, 36))
+learn_button = MyButton(400,400,200,60, "Learn", (143, 140, 231), pygame.font.SysFont(None, 36))
 def start_screen(surface):
     simulation_button.draw(surface)
     learn_button.draw(surface)
@@ -131,15 +132,15 @@ d_slide = Slide([680,120], D_SCALE)
 wave_slide = Slide([20,95], 700)
 
 #output size x and y
-p_slider = Slider(displaysurface, p_slide.bar_x, p_slide.bar_y, p_slide.bar_size_x, p_slide.bar_size_y, min=p_slide.min, max=p_slide.max, step=p_slide.step)
-i_slider = Slider(displaysurface, i_slide.bar_x, i_slide.bar_y, i_slide.bar_size_x, i_slide.bar_size_y, min=i_slide.min, max=i_slide.max, step=i_slide.step)
-d_slider = Slider(displaysurface, d_slide.bar_x, d_slide.bar_y, d_slide.bar_size_x, d_slide.bar_size_y, min=d_slide.min, max=d_slide.max, step=d_slide.step)
-wave_slider = Slider(displaysurface, wave_slide.bar_x, wave_slide.bar_y, wave_slide.bar_size_x, wave_slide.bar_size_y, min=wave_slide.min, max=wave_slide.max, step=wave_slide.step)
+p_slider = Slider(displaysurface, p_slide.bar_x, p_slide.bar_y, p_slide.bar_size_x, p_slide.bar_size_y, min=p_slide.min, max=p_slide.max, step=p_slide.step, handleColour=(150, 150, 150), valueColour=(34, 139, 34))
+i_slider = Slider(displaysurface, i_slide.bar_x, i_slide.bar_y, i_slide.bar_size_x, i_slide.bar_size_y, min=i_slide.min, max=i_slide.max, step=i_slide.step, handleColour=(150, 150, 150), valueColour=(34, 139, 34))
+d_slider = Slider(displaysurface, d_slide.bar_x, d_slide.bar_y, d_slide.bar_size_x, d_slide.bar_size_y, min=d_slide.min, max=d_slide.max, step=d_slide.step, handleColour=(150, 150, 150), valueColour=(34, 139, 34))
+wave_slider = Slider(displaysurface, wave_slide.bar_x, wave_slide.bar_y, wave_slide.bar_size_x, wave_slide.bar_size_y, min=wave_slide.min, max=wave_slide.max, step=wave_slide.step, handleColour=(150, 150, 150), valueColour=(34, 139, 34))
 
 
 target_slider = Slider(displaysurface, 20, 58, 290, 10,
                        min=0, max=200, step=1, initial=25,
-                       handleColour=(255, 200, 80))
+                       handleColour=(150,150,150), valueColour=(34, 139, 34))
 
 p_output = TextBox(displaysurface, p_slide.out_x, p_slide.out_y,
                    p_slide.out_size_x, p_slide.out_size_y,
@@ -178,7 +179,7 @@ async def main():
         events = pygame.event.get()
         # main game loop
         # every tick it checks these
-        displaysurface.fill((255,255,255))
+        displaysurface.fill((204,204,255))
 
         if is_sim:
             scroll_x = int(CAR.pos.x - (WIDTH / 2))
@@ -190,10 +191,10 @@ async def main():
             #drawing platform
             points = [(sx, ground_y(scroll_x + sx, wave_len)) for sx in range(0, WIDTH + 10, 10)]
             points += [(WIDTH, HEIGHT), (0, HEIGHT)]
-            pygame.draw.polygon(displaysurface, (90,70,50), points)
+            pygame.draw.polygon(displaysurface, (111, 78, 55), points)
 
             for slide, name in labels:
-                text = font.render(name, True, (255, 255, 255))
+                text = font.render(name, True, (196, 203, 212))
                 displaysurface.blit(text, (slide.bar_x + slide.bar_size_x + 15,
                                     slide.bar_y - 6))
 
@@ -236,7 +237,6 @@ async def main():
             await asyncio.sleep(0)
 
         elif is_learn:
-            start_screen(displaysurface)
             displaysurface.fill((30, 30, 30))
             displaysurface.blit(text_surface, text_rect)
 
@@ -257,6 +257,9 @@ async def main():
                 
         else:
             start_screen(displaysurface)
+            title_surf = title_font.render("PID Simulation", True, (0, 0, 0))
+            title_rect = title_surf.get_rect(center=(WIDTH // 2, 200))
+            displaysurface.blit(title_surf, title_rect)
             for event in events:
                 if event.type ==pygame.QUIT:
                     pygame.quit()

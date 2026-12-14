@@ -39,18 +39,18 @@ class Speedometer(pygame.sprite.Sprite):
         angle = self.START_ANGLE + v_ratio * self.SWEEP
         point = self.polar_to_cart(self.CENTER, self.RADIUS - 20, angle)
         pygame.draw.circle(surface, (220, 220, 220), self.CENTER, 12)
-        pygame.draw.line(surface, (255, 0, 0), self.CENTER, point, width=5)
+        pygame.draw.line(surface, (201, 111, 82), self.CENTER, point, width=5)
 
     def draw_target(self, surface, target):
         self.target = target
         v_ratio = max(0.0, min(self.target/self.MAX_SPD, 1.0))
         angle = self.START_ANGLE + v_ratio * self.SWEEP
         point = self.polar_to_cart(self.CENTER, self.RADIUS - 45, angle)
-        pygame.draw.line(surface, (50, 0, 255), self.CENTER, point, width=5)
+        pygame.draw.line(surface, (142, 130, 254), self.CENTER, point, width=5)
 
     def warning(self, surface):
         millis = time.time_ns()
         if ((self.current_speed - self.target) >= 5)|((self.current_speed - self.target) <= -5):
-                pygame.draw.rect(surface, (255,50,50), (20, 20, 960, 560))
+                pygame.draw.rect(surface, (221, 111, 82), (20, 20, 960, 560))
                 surface.blit(self.text_surface, self.text_rect)
 
