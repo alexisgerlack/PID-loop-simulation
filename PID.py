@@ -72,4 +72,4 @@ class PID():
 
         alpha = self.DT / (ACTUATOR_LAG + self.DT)
         self.actual += alpha * (cmd - self.actual)
-        self.throttle, self.brake = min(1.0, max(output, 0.0)), min(max(-output, 0.0), 1.0)
+        self.throttle, self.brake = min(1.0, max(self.actual, 0.0)), min(max(-self.actual, 0.0), 1.0)

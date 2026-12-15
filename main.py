@@ -46,9 +46,6 @@ REAR_INSET = 0.33
 FRONT_INSET = 0.31
 WHEEL_SINK = 2
 
-is_sim = False
-is_learn = False
-
 def ground_y(x, wave_len):
     #height of gnd (sin wave)
     return GROUND_BASE - 100 * math.sin(x / (wave_len+100))
@@ -101,13 +98,60 @@ def draw_hud(surface, font, target, speed, throttle, brake):
 
     return wave_len
 
-simulation_button = MyButton(400,300,200,60, "Simulate", (143, 140, 231), pygame.font.SysFont(None, 36))
-learn_button = MyButton(400,400,200,60, "Learn", (143, 140, 231), pygame.font.SysFont(None, 36))
+simulation_button = MyButton(400,290,240,60, "Simulate", (143, 140, 231), pygame.font.SysFont(None, 36))
+learn_button = MyButton(400,370,240,60, "Derivation", (143, 140, 231), pygame.font.SysFont(None, 36))
+pid_button = MyButton(400,450,240,60, "What is PID?", (143, 140, 231), pygame.font.SysFont(None, 36))
+menu_button = MyButton(870,545,110,40, "Menu", (143, 140, 231), pygame.font.SysFont(None, 36))
+
+PID_TEXT = (
+    "p text1",
+    "i text2",
+    "d text3",
+)
+DERIVATION_TEXT = (
+    "wow text1",
+    "wham text2",
+    "pow text3",
+)
+
+
 def start_screen(surface):
-    simulation_button.draw(surface)
-    learn_button.draw(surface)
+    #draw title
+    title_surf = title_font.render("PID Simulation", True, (0,0,0))
+    surface.blit(title_surf, title_surf.get_rect(center=(WIDTH//2,180)))
+    #draw
+    for button in (simulation_button, pid_button, learn_button):
+        button.draw(surface)
+
+def wrap_text(text, text_font, max_width):
+    lines, line = [], ""
+    for word in text.split():
+        trial = f"{line} {word}".strip()
+        if line and text_font.size(trial)[0] > max_width:
+            lines.append(line)
+            line = word
+        else:
+            line = trial
+    return lines + [line]
+
+def draw_bubble(surface, text):
+    lines = wrap_text(text, font, 320)
+    height = len(lines) * 20 + 24
+    rect = pygame.Rect(15, HEIGHT - height - 15, 350, height)
+    pygame.draw.rect(surface, (255, 255, 255), rect, border_radius=14)
+    pygame.draw.rect(surface, (143, 140, 231), rect, width=3, border_radius=14)
+    for n, line in enumerate(lines):
+        surface.blit(font.render(line, True, (0, 0, 0)),
+                     (rect.x + 15, rect.y + 13 + n * 20))
 
 
+def draw_derivation(surface):
+    surface.fill((30, 30, 30))
+    heading = font.render("Derivation: PID cruise control", True, (143, 140, 231))
+    surface.blit(heading, (60, 50))
+    body = pygame.font.Font(None, 30)
+    for n, line in enumerate(DERIVATION_TEXT):
+        surface.blit(body.render(line, True, (255, 245, 238)), (60, 120 + n * 36))
 
 # telling pygame to set the caption to PID Simulation
 pygame.display.set_caption("PID Simulation")
@@ -170,8 +214,7 @@ ctrl = PID()
 
 
 async def main():
-    global is_sim
-    global is_learn
+    screen = "menu"
     wave_len = 400
     frame = 0
     while True:
@@ -181,7 +224,13 @@ async def main():
         # every tick it checks these
         displaysurface.fill((204,204,255))
 
-        if is_sim:
+        if screen != "menu":
+            if any(menu_button.is_clicked(e) or
+                   (e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE)
+                   for e in events):
+                screen = "menu"
+                continue
+        if screen in ("sim","pid"):
             scroll_x = int(CAR.pos.x - (WIDTH / 2))
             theta = slope_angle(CAR.pos.x,wave_len)
             ctrl.TARGET = target_slider.getValue()
@@ -193,12 +242,13 @@ async def main():
             points += [(WIDTH, HEIGHT), (0, HEIGHT)]
             pygame.draw.polygon(displaysurface, (111, 78, 55), points)
 
+            wave_len = draw_hud(displaysurface, font, ctrl.TARGET, ctrl.speed, ctrl.throttle, ctrl.brake)
             for slide, name in labels:
                 text = font.render(name, True, (196, 203, 212))
-                displaysurface.blit(text, (slide.bar_x + slide.bar_size_x + 15,
-                                    slide.bar_y - 6))
+                displaysurface.blit(text, (slide.bar_x,
+                slide.bar_y + 8))
 
-            wave_len = draw_hud(displaysurface, font, ctrl.TARGET, ctrl.speed, ctrl.throttle, ctrl.brake)
+
             car_w, car_h = CAR.image.get_size()
 
             rear_local = -car_w / 2 + car_w * REAR_INSET
@@ -236,44 +286,41 @@ async def main():
             FramePerSec.tick(FPS)
             await asyncio.sleep(0)
 
-        elif is_learn:
-            displaysurface.fill((30, 30, 30))
-            displaysurface.blit(text_surface, text_rect)
-
-            # Refresh the display
-            pygame.display.flip()
-            clock.tick(60)
-
+            if screen == "pid":
+                draw_bubble(displaysurface, PID_TEXT)
+        elif screen == "learn":
+            draw_derivation(displaysurface)
+            menu_button.draw(displaysurface)
 
             for event in events:
                 if event.type ==pygame.QUIT:
                     pygame.quit()
                     run = False
                     return
+  
             pygame.display.update()
             FramePerSec.tick(FPS)
             await asyncio.sleep(0)
-            continue
                 
         else:
             start_screen(displaysurface)
-            title_surf = title_font.render("PID Simulation", True, (0, 0, 0))
-            title_rect = title_surf.get_rect(center=(WIDTH // 2, 200))
-            displaysurface.blit(title_surf, title_rect)
             for event in events:
-                if event.type ==pygame.QUIT:
+                if event.type == pygame.QUIT:
                     pygame.quit()
-                    run = False
                     return
                 if simulation_button.is_clicked(event):
-                    is_sim = True
-                if learn_button.is_clicked(event):
-                    is_learn = True
+                    screen = "sim"
+                elif pid_button.is_clicked(event):
+                    screen = "pid"
+                elif learn_button.is_clicked(event):
+                    screen = "learn"
+            if screen in ("sim", "pid"):
+                # every visit starts from a standstill
+                ctrl.reset()
+                CAR.pos.x = 75
             pygame.display.update()
             FramePerSec.tick(FPS)
             await asyncio.sleep(0)
-            continue
-    
 
 asyncio.run(main())
         

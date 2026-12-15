@@ -12,9 +12,9 @@ class Speedometer(pygame.sprite.Sprite):
         self.speed = 0.0 #1-100
         self.MAX_SPD = 100.0
 
-        self.font = pygame.font.SysFont("Arial", 200)
+        self.font = pygame.font.SysFont("Arial", 32)
         self.text_surface = self.font.render("WARNING!", True, (255,255,255))
-        self.text_rect = self.text_surface.get_rect(center=(500, 300))
+        self.text_rect = self.text_surface.get_rect(center=(500, 205))
 
     def polar_to_cart(self, center,radius,angle):
         angle_rad = math.radians(angle)
@@ -49,8 +49,8 @@ class Speedometer(pygame.sprite.Sprite):
         pygame.draw.line(surface, (142, 130, 254), self.CENTER, point, width=5)
 
     def warning(self, surface):
-        millis = time.time_ns()
         if ((self.current_speed - self.target) >= 5)|((self.current_speed - self.target) <= -5):
-                pygame.draw.rect(surface, (221, 111, 82), (20, 20, 960, 560))
+                banner = self.text_rect.inflate(30, 14)
+                pygame.draw.rect(surface, (221, 111, 82), banner, border_radius=8)
                 surface.blit(self.text_surface, self.text_rect)
 

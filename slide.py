@@ -33,5 +33,5 @@ class Slide(pygame.sprite.Sprite):
         self.out_size_x = out_size[0]
         self.out_size_y = out_size[1]
         #setting size attribute
-        self.out_x = position[0] + size[0] // 2 - out_size[0] // 2
+        self.out_x = position[0] + size[0] - out_size[0]
         self.out_y = position[1] + size[1] + 10
