@@ -116,40 +116,73 @@ PID_TEXT = (
 )
 DERIVATION_TEXT = (
     ("The car model", (
-        "Look at the diagram of the car on a hill. Three forces act along the road:",
-        "   - the engine pushes the car forward with force u",
-        "   - drag pushes back with force c_d * v (it grows with speed)",
-        "   - gravity pulls the car downhill, but only part of m*g acts along the road",
+        "Cruise control only cares about speed v(t), so the car is just a mass moving "
+        "along a line. Four forces act on it:",
+        "   - F: engine force at the wheels. This is the only thing cruise control can change.",
+        "   - F_drag = k·v², where k = ½·ρ·Cd·A. Air drag grows fast with speed.",
+        "   - F_roll = C_rr·m·g: rolling resistance, about the same at any speed.",
+        "   - F_grade = m·g·sin(θ): gravity on a hill. This is the disturbance.",
         "",
-        "Q1. Use F = m*a, where a = dv/dt, to write an equation for dv/dt. "
-        "Take uphill as positive. Plug in the numbers and check you answer on the check page",
+        "Q1. Use Newton's 2nd law to write m·dv/dt using these four forces. "
+        "At a steady speed on a flat road, dv/dt = 0. "
+        "How much engine force holds the car at 25 m/s?",
         "",
-        "Make sure your calculator is in radians!",
+        "CHECK: Click 'Check answers' and do question 1.",
     )),
-    ("Adding PID", (
-        "Cruise control picks the engine force u for you. It looks at the error:",
-        "   error = target speed - actual speed",
+    ("The engine lag", (
+        "Pressing the throttle doesn't make force instantly: air has to flow and fuel "
+        "has to burn. We model this as a lag:",
+        "   τ·dF/dt + F = Fmax·u",
+        "u is the throttle (0 to 1) and τ is the response time. When u steps up, "
+        "F rises smoothly toward Fmax·u instead of jumping.",
         "",
-        "A PID controller adds up three parts, each multiplied by its own gain:",
-        "   P: the error right now, times Kp",
-        "   I: all the error added up over time, times Ki",
-        "   D: how fast the error is changing, times Kd",
+        "Now there are two first-order equations, one for v and one for F. "
+        "Together they act like one second-order system.",
         "",
-        "Q2. Add the three parts together to get u. "
-        "Plug in the numbers and check your answer on the check page.",
+        "Q2. The engine starts at F = 0 and the throttle jumps to u = 0.1. "
+        "Solve the lag equation for F(t). How much force is there after one "
+        "response time (t = τ)?",
+        "",
+        "CHECK: Click 'Check answers' and do question 2.",
     )),
-    ("The closed loop", (
-        "Put your u into your car model (use a flat road). Take the derivative of the "
-        "whole equation once so the 'added up' part goes away. Then rearrange it to look like:",
-        "   a*v'' + b*v' + c*v = (a constant)",
+    ("Linearizing", (
+        "Drag (k·v²) is the only nonlinear term. Cruise control keeps the car close to "
+        "a set speed v0, so near v0 we can swap the drag curve for its tangent line.",
         "",
-        "Q3. Find a, b and c. Then work out the damping ratio:  zeta = b / (2*sqrt(a*c))",
-        "Zeta tells you how the car settles: below 1 it overshoots the target, "
-        "above 1 it creeps up slowly.",
+        "Write v = v0 + δv, F = F0 + δF and u = u0 + δu. The '0' values are the "
+        "steady state you found in Q1. The constant parts cancel, leaving:",
+        "   m·δv' + b·δv = δF",
+        "   τ·δF' + δF = Fmax·δu",
         "",
-        "Plug in the numbers and check your answer on the check page"
+        "b acts like friction: a little extra speed means proportionally extra drag, "
+        "which pulls the car back to a steady speed.",
         "",
-        "Then try the simulator! What do the P, I and D sliders do to the ride?",
+        "Q3. b is the slope of the drag curve at v0. What is b at v0 = 25 m/s?",
+        "",
+        "CHECK: Click 'Check answers' and do question 3.",
+    )),
+    ("The second-order ODE", (
+        "Substitute the first equation into the second to get a single equation in δv:",
+        "   A·δv'' + B·δv' + C·δv = Fmax·δu",
+        "The throttle is the input on the right-hand side.",
+        "",
+        "Q4. Find A, B and C (they use m, b and τ). Then work out the damping ratio "
+        "ζ = B / (2·√(A·C)). Below 1 the car overshoots, above 1 it creeps up slowly. "
+        "Which is the car on its own?",
+        "",
+        "CHECK: Click 'Check answers' and do question 4.",
+    )),
+    ("Closing the loop", (
+        "Cruise control sets the throttle from the speed error e = v_set - v:",
+        "   u = Kp·e + Ki·(error added up over time) + Kd·de/dt",
+        "",
+        "   - P reacts to the error right now. On its own it leaves a steady offset on hills.",
+        "   - I adds up past error, which drives that offset to zero.",
+        "   - D reacts to how fast the error is changing and adds damping. It adds less "
+        "than you might expect, because the car is already very overdamped (Q4).",
+        "",
+        "Try it yourself! Open the simulation and try different gains. What patterns "
+        "do you see? Can you put u into your ODE and find the closed-loop equation?",
     )),
 )
 
@@ -212,8 +245,9 @@ def check_answers():
 
 def draw_check(surface, results):
     surface.fill((30, 30, 30))
+    surface.blit(font.render(CHECK_NUMBERS, True, (143, 140, 231)), (60, 25))
     for n, (question, answer) in enumerate(QUESTIONS):
-        y = 60 + n * 130
+        y = 60 + n * 115
         for k, line in enumerate(wrap_text(question, font, 880)):
             surface.blit(font.render(line, True, (255, 245, 238)), (60, y + k * 22))
         answer_boxes[n].draw()
@@ -263,18 +297,20 @@ d_output = TextBox(displaysurface, d_slide.out_x, d_slide.bar_y - 33,
                    d_slide.out_size_x, 26, fontSize=FONT_SIZE, font=font,
                    borderThickness=2)
 
+CHECK_NUMBERS = ("Numbers from the simulation:  m = 1200 kg,  k = 0.42,  C_rr = 0.015,  "
+                 "g = 9.81,  Fmax = 15000 N,  τ = 0.25 s")
+
 QUESTIONS = (
-    ("1) A 1000 kg car with drag c_d = 50 is going 10 m/s up a hill at 0.1 rad. "
-     "The engine pushes with 1000 N. Use g = 9.81. What is dv/dt?", -0.479),
-    ("2) Kp = 200, Ki = 20, Kd = 50. The target is 25 m/s and the car is going 20 m/s. "
-     "The error added up so far is 10, and the error is shrinking by 0.5 every second. "
-     "What is u?", 1175),
-    ("3) m = 1000, c_d = 50, Kp = 200, Ki = 20, Kd = 0. "
-     "What is the damping ratio zeta?", 0.88),
+    ("1) Flat road, steady speed of 25 m/s. How much engine force F (in N) "
+     "holds that speed?", 439),
+    ("2) The engine starts at F = 0 and the throttle jumps to u = 0.1. "
+     "How much force (in N) is there after t = τ?", 948),
+    ("3) What is b, the slope of the drag curve k·v², at v0 = 25 m/s?", 21),
+    ("4) Using your b, what is the damping ratio ζ of the car on its own?", 7.59),
 )
-answer_boxes = [TextBox(displaysurface, 60, 110 + n * 130, 200, 34, fontSize=22,
+answer_boxes = [TextBox(displaysurface, 60, 110 + n * 115, 200, 34, fontSize=22,
                         font=font, borderThickness=2, isSubWidget=True)
-                for n in range(3)]
+                for n in range(4)]
 check_button = MyButton(400,545,200,40, "Check answers", (143, 140, 231), pygame.font.SysFont(None, 32))
 
 p_output.disable()  # Act as label instead of textbox
@@ -296,7 +332,7 @@ ctrl = PID()
 
 async def main():
     screen = "menu"
-    results = ["", "", ""]
+    results = ["", "", "",""]
     wave_len = 400
     frame = 0
     page = 0
